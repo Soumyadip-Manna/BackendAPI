@@ -1,16 +1,20 @@
-import express, { urlencoded } from 'express';
+import express from 'express';
 import path from 'path';
 import dotenv from 'dotenv';
 dotenv.config();
 import { fileURLToPath } from 'url';
 import cors from 'cors';
 import errorHandler from './middleware/errorHandler.js';
+import connectDB from './config/db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 8000;
 const app = express();
+
+// Connect to MongoDB
+connectDB();
 
 // middleware
 app.use(cors());
