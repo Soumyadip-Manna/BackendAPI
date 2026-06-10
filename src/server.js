@@ -1,14 +1,10 @@
 import express from 'express';
-import path from 'path';
 import dotenv from 'dotenv';
 dotenv.config();
-import { fileURLToPath } from 'url';
 import cors from 'cors';
 import errorHandler from './middleware/errorHandler.js';
 import connectDB from './config/db.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import ideaRouter from './routes/ideaRoutes.js';
 
 const PORT = process.env.PORT || 8000;
 const app = express();
@@ -24,6 +20,9 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/', (req, res) => {
   res.status(200).json({ message: 'Hello' });
 });
+
+// Idea Routes
+app.use('/api/ideas', ideaRouter);
 
 // 404
 app.use((req, res, next) => {
