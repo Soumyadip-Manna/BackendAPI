@@ -5,6 +5,7 @@ import cors from 'cors';
 import errorHandler from './middleware/errorHandler.js';
 import connectDB from './config/db.js';
 import ideaRouter from './routes/ideaRoutes.js';
+import authRouter from './routes/authRoutes.js';
 
 const PORT = process.env.PORT || 8000;
 const app = express();
@@ -23,6 +24,7 @@ app.get('/', (req, res) => {
 
 // Idea Routes
 app.use('/api/ideas', ideaRouter);
+app.use('/api/auth', authRouter);
 
 // 404
 app.use((req, res, next) => {

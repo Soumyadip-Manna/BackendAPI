@@ -27,16 +27,15 @@ const userSchema = new mongoose.Schema(
 );
 
 // Password HASH before saving user
-userSchema.pre('save', async (next) => {
-  if (!this.isModified('password')) return next();
-
+// Save এর আগে password hash করো
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return; // শুধু password change হলে hash করো
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
-// Password compare method
-userSchema.methods.matchPassword = async (enteredPassword) => {
+// Password compare করার method
+userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
