@@ -6,6 +6,7 @@ import errorHandler from './middleware/errorHandler.js';
 import connectDB from './config/db.js';
 import ideaRouter from './routes/ideaRoutes.js';
 import authRouter from './routes/authRoutes.js';
+import cookieParser from 'cookie-parser';
 
 const PORT = process.env.PORT || 8000;
 const app = express();
@@ -15,6 +16,7 @@ connectDB();
 
 // middleware
 app.use(cors());
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

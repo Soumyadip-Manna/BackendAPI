@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Idea from '../models/Idea.js';
 import validateObjectId from '../middleware/validateObjectId.js';
+import { protect } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
@@ -43,9 +44,9 @@ router.get('/:id', validateObjectId, async (req, res, next) => {
 // @route         POST /api/ideas
 // @description   Create new idea
 // @access        Public
-router.post('/', async (req, res, next) => {
+router.post('/', protect, async (req, res, next) => {
   try {
-    const { title, summary, description, tags } = req.body;
+    const { title, summary, description, tags } = req.body || {};
 
     // normalizedTags
     const normalizedTags =
@@ -68,6 +69,7 @@ router.post('/', async (req, res, next) => {
       summary,
       description,
       tags: normalizedTags,
+      user: req.user._id,
     });
 
     const savedIdea = await newIdea.save();
@@ -81,9 +83,22 @@ router.post('/', async (req, res, next) => {
 // @route         PUT /api/ideas
 // @description   Update an Idea
 // @access        Private
-router.put('/:id', validateObjectId, async (req, res, next) => {
+router.put('/:id', protect, validateObjectId, async (req, res, next) => {
   try {
     const { id } = req.params;
+
+    const idea = await Idea.findById(id);
+
+    if (!idea) {
+      res.status(404);
+      throw new Error('Idea not found');
+    }
+
+    // Check ownership
+    if (idea.user.toString() !== req.user._id.toString()) {
+      res.status(403);
+      throw new Error('Not authorized to update this idea');
+    }
 
     const { title, summary, description, tags } = req.body || {};
 
@@ -103,21 +118,12 @@ router.put('/:id', validateObjectId, async (req, res, next) => {
           ? tags
           : [];
 
-    const updatedIdea = await Idea.findByIdAndUpdate(
-      id,
-      {
-        title,
-        summary,
-        description,
-        tags: normalizedTags,
-      },
-      { new: true, runValidators: true },
-    );
+    idea.title = title;
+    idea.summary = summary;
+    idea.description = description;
+    idea.tags = normalizedTags;
 
-    if (!updatedIdea) {
-      res.status(404);
-      throw new Error('Idea not found');
-    }
+    const updatedIdea = await idea.save();
 
     res.status(200).json({ success: true, data: updatedIdea });
   } catch (err) {
@@ -128,13 +134,21 @@ router.put('/:id', validateObjectId, async (req, res, next) => {
 // @route         DELETE /api/ideas/:id
 // @description   Delete an Idea
 // @access        Private
-router.delete('/:id', validateObjectId, async (req, res, next) => {
+router.delete('/:id', protect, validateObjectId, async (req, res, next) => {
   try {
-    const idea = await Idea.findByIdAndDelete(req.params.id);
+    const idea = await Idea.findById(req.params.id);
     if (!idea) {
       res.status(404);
       throw new Error('Idea not found');
     }
+
+    // Authorization - check if user owns idea
+    if (idea.user.toString() !== req.user._id.toString()) {
+      res.status(403);
+      throw new Error('Not Authorized to delete this idea');
+    }
+
+    await idea.deleteOne();
     res.status(200).json({ success: true, message: 'Idea deleted' });
   } catch (err) {
     next(err);
